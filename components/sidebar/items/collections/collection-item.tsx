@@ -1,0 +1,119 @@
+import { FC, useState } from "react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { IconBooks } from "@tabler/icons-react"
+import { SidebarItem } from "../all/sidebar-display-item"
+import { CollectionFileSelect } from "./collection-file-select"
+
+// Frontend-only limits
+const COLLECTION_NAME_MAX = 255
+const COLLECTION_DESCRIPTION_MAX = 500
+
+interface CollectionFile {
+  id: string
+  name: string
+  type: string
+}
+
+interface Collection {
+  id: string
+  name: string
+  description: string
+}
+
+interface CollectionItemProps {
+  collection: Collection
+}
+
+export const CollectionItem: FC<CollectionItemProps> = ({ collection }) => {
+  const [name, setName] = useState(collection.name)
+  const [isTyping, setIsTyping] = useState(false)
+  const [description, setDescription] = useState(collection.description)
+
+  const handleFileSelect = (
+    file: CollectionFile,
+    setSelectedCollectionFiles: React.Dispatch<React.SetStateAction<CollectionFile[]>>
+  ) => {
+    setSelectedCollectionFiles(prevState => {
+      const isFileAlreadySelected = prevState.find(
+        selectedFile => selectedFile.id === file.id
+      )
+
+      if (isFileAlreadySelected) {
+        return prevState.filter(selectedFile => selectedFile.id !== file.id)
+      } else {
+        return [...prevState, file]
+      }
+    })
+  }
+
+  return (
+    <SidebarItem
+      item={collection}
+      isTyping={isTyping}
+      contentType="collections"
+      icon={<IconBooks size={30} />}
+      updateState={{
+        name,
+        description
+      }}
+      renderInputs={(renderState: {
+        startingCollectionFiles: CollectionFile[]
+        setStartingCollectionFiles: React.Dispatch<React.SetStateAction<CollectionFile[]>>
+        selectedCollectionFiles: CollectionFile[]
+        setSelectedCollectionFiles: React.Dispatch<React.SetStateAction<CollectionFile[]>>
+      }) => {
+        return (
+          <>
+            <div className="space-y-1">
+              <Label>Files</Label>
+              <CollectionFileSelect
+                selectedCollectionFiles={
+                  renderState.selectedCollectionFiles.length === 0
+                    ? renderState.startingCollectionFiles
+                    : [
+                        ...renderState.startingCollectionFiles.filter(
+                          startingFile =>
+                            !renderState.selectedCollectionFiles.some(
+                              selectedFile => selectedFile.id === startingFile.id
+                            )
+                        ),
+                        ...renderState.selectedCollectionFiles.filter(
+                          selectedFile =>
+                            !renderState.startingCollectionFiles.some(
+                              startingFile => startingFile.id === selectedFile.id
+                            )
+                        )
+                      ]
+                }
+                onCollectionFileSelect={file =>
+                  handleFileSelect(file, renderState.setSelectedCollectionFiles)
+                }
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label>Name</Label>
+              <Input
+                placeholder="Collection name..."
+                value={name}
+                onChange={e => setName(e.target.value)}
+                maxLength={COLLECTION_NAME_MAX}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label>Description</Label>
+              <Input
+                placeholder="Collection description..."
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                maxLength={COLLECTION_DESCRIPTION_MAX}
+              />
+            </div>
+          </>
+        )
+      }}
+    />
+  )
+}

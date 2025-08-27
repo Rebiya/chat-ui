@@ -1,0 +1,128 @@
+import { Button } from "@/components/ui/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from "@/components/ui/popover"
+import { Announcement } from "@/types/announcement"
+import { IconExternalLink, IconSpeakerphone } from "@tabler/icons-react"
+import { FC, useEffect, useState } from "react"
+import { SIDEBAR_ICON_SIZE } from "../sidebar/sidebar-switcher"
+
+export const Announcements: FC = () => {
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+
+  // Load announcements from localStorage on mount
+  useEffect(() => {
+    const storedAnnouncements = localStorage.getItem("announcements")
+    if (storedAnnouncements) {
+      setAnnouncements(JSON.parse(storedAnnouncements))
+    }
+  }, [])
+
+  // Save announcements to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem("announcements", JSON.stringify(announcements))
+  }, [announcements])
+
+  const unreadCount = announcements.filter(a => !a.read).length
+
+  const markAsRead = (id: string) => {
+    setAnnouncements(prev =>
+      prev.map(a => (a.id === id ? { ...a, read: true } : a))
+    )
+  }
+
+  const markAllAsRead = () => {
+    setAnnouncements(prev => prev.map(a => ({ ...a, read: true })))
+  }
+
+  const markAllAsUnread = () => {
+    setAnnouncements(prev => prev.map(a => ({ ...a, read: false })))
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <div className="relative cursor-pointer hover:opacity-50">
+          <IconSpeakerphone size={SIDEBAR_ICON_SIZE} />
+          {unreadCount > 0 && (
+            <div className="notification-indicator absolute right-[-4px] top-[-4px] flex size-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
+              {unreadCount}
+            </div>
+          )}
+        </div>
+      </PopoverTrigger>
+
+      <PopoverContent className="mb-2 w-80" side="top">
+        <div className="grid gap-4">
+          <div>
+            <div className="mb-4 text-left text-xl font-bold leading-none">
+              Updates
+            </div>
+
+            <div className="grid space-y-4">
+              {announcements
+                .filter(a => !a.read)
+                .map(a => (
+                  <div key={a.id} className="block select-none rounded-md border p-3">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-medium leading-none">{a.title}</div>
+                      <div className="text-muted-foreground text-xs leading-snug">
+                        {a.date}
+                      </div>
+                    </div>
+                    <div className="text-muted-foreground mt-3 text-sm leading-snug">
+                      {a.content}
+                    </div>
+
+                    <div className="mt-3 space-x-2">
+                      <Button
+                        className="h-[26px] text-xs"
+                        size="sm"
+                        onClick={() => markAsRead(a.id)}
+                      >
+                        Mark as Read
+                      </Button>
+
+                      {a.link && (
+                        <a href={a.link} target="_blank" rel="noreferrer">
+                          <Button className="h-[26px] text-xs" size="sm">
+                            Demo <IconExternalLink className="ml-1" size={14} />
+                          </Button>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            <div className="mt-1">
+              {unreadCount > 0 ? (
+                <Button
+                  className="mt-2"
+                  variant="outline"
+                  onClick={markAllAsRead}
+                >
+                  Mark All as Read
+                </Button>
+              ) : (
+                <div className="text-muted-foreground text-sm leading-snug">
+                  You are all caught up!
+                  {announcements.length > 0 && (
+                    <div
+                      className="mt-6 cursor-pointer underline"
+                      onClick={markAllAsUnread}
+                    >
+                      Show recent updates
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
